@@ -6,6 +6,7 @@
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
+local CAS = game:GetService("ContextActionService")
 
 local localPlayer = Players.LocalPlayer
 local playerGui = localPlayer:WaitForChild("PlayerGui")
@@ -71,6 +72,44 @@ title.Font = Enum.Font.GothamBold
 title.TextSize = 20
 title.Parent = panel
 
+-- Botao X para fechar o painel sem remover o FOV.
+local closeButton = Instance.new("TextButton")
+closeButton.Name = "ClosePanel"
+closeButton.Size = UDim2.fromOffset(30, 30)
+closeButton.Position = UDim2.new(1, -38, 0, 10)
+closeButton.BackgroundColor3 = Color3.fromRGB(75, 20, 90)
+closeButton.Text = "X"
+closeButton.TextColor3 = Color3.new(1, 1, 1)
+closeButton.Font = Enum.Font.GothamBold
+closeButton.TextSize = 16
+closeButton.Parent = panel
+corner(closeButton, 8)
+closeButton.Activated:Connect(function()
+    panel.Visible = false
+end)
+
+-- Botao pequeno para reabrir o painel depois de fechar.
+local reopenButton = Instance.new("TextButton")
+reopenButton.Name = "ReopenPanel"
+reopenButton.Size = UDim2.fromOffset(42, 42)
+reopenButton.Position = UDim2.new(0, 18, 0.22, 0)
+reopenButton.BackgroundColor3 = Color3.fromRGB(12, 8, 45)
+reopenButton.Text = "FH"
+reopenButton.TextColor3 = Color3.fromRGB(0, 190, 255)
+reopenButton.Font = Enum.Font.GothamBold
+reopenButton.TextSize = 14
+reopenButton.Visible = false
+reopenButton.Parent = gui
+corner(reopenButton, 10)
+outline(reopenButton, Color3.fromRGB(115, 0, 255), 2)
+closeButton.Activated:Connect(function()
+    reopenButton.Visible = true
+end)
+reopenButton.Activated:Connect(function()
+    panel.Visible = true
+    reopenButton.Visible = false
+end)
+
 local function makeButton(text, y, callback)
     local b = Instance.new("TextButton")
     b.Size = UDim2.new(1, -30, 0, 38)
@@ -104,7 +143,7 @@ local sizeLabel = Instance.new("TextLabel")
 sizeLabel.Size = UDim2.new(1, -30, 0, 24)
 sizeLabel.Position = UDim2.fromOffset(15, 150)
 sizeLabel.BackgroundTransparency = 1
-sizeLabel.Text = "Tamanho FOV: 200"
+sizeLabel.Text = "Tamanho FOV: 35%"
 sizeLabel.TextColor3 = Color3.fromRGB(210, 210, 255)
 sizeLabel.Font = Enum.Font.GothamBold
 sizeLabel.TextSize = 14
@@ -135,26 +174,36 @@ knob.Parent = sliderBack
 corner(knob, 7)
 
 local sliding = false
+local function sinkSliderInput()
+    return Enum.ContextActionResult.Sink
+end
 local function setSlider(x)
     local left = sliderBack.AbsolutePosition.X
     local width = sliderBack.AbsoluteSize.X
     local alpha = math.clamp((x - left) / width, 0, 1)
-    local size = math.floor(60 + alpha * 340)
+    local percent = math.floor(alpha * 100 + 0.5)
+    local size = math.max(2, math.floor(percent * 4))
     sliderFill.Size = UDim2.new(alpha, 0, 1, 0)
     knob.Position = UDim2.new(alpha, 0, 0.5, 0)
     state.fovSize = size
     fov.Size = UDim2.fromOffset(size, size)
-    sizeLabel.Text = "Tamanho FOV: " .. size
+    sizeLabel.Text = "Tamanho FOV: " .. percent .. "%"
 end
 
 knob.InputBegan:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
         sliding = true
+        CAS:BindActionAtPriority("FlutuationSliderInput", sinkSliderInput, false, 3000,
+            Enum.UserInputType.MouseMovement, Enum.UserInputType.Touch,
+            Enum.UserInputType.MouseButton1)
     end
 end)
 sliderBack.InputBegan:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
         sliding = true
+        CAS:BindActionAtPriority("FlutuationSliderInput", sinkSliderInput, false, 3000,
+            Enum.UserInputType.MouseMovement, Enum.UserInputType.Touch,
+            Enum.UserInputType.MouseButton1)
         setSlider(input.Position.X)
     end
 end)
@@ -166,6 +215,7 @@ end)
 UIS.InputEnded:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
         sliding = false
+        CAS:UnbindAction("FlutuationSliderInput")
     end
 end)
 
