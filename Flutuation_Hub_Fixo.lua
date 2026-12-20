@@ -104,26 +104,53 @@ local colors = {
     {name = "Verde", color = Color3.fromRGB(70, 220, 120)},
     {name = "Amarelo", color = Color3.fromRGB(255, 220, 70)},
     {name = "Branco", color = Color3.fromRGB(255, 255, 255)},
-    {name = "Cinza", color = Color3.fromRGB(130, 130, 130)},
+    -- Opção invisível: não aplica cor ao contorno do FOV.
+    {name = "Nenhuma", color = nil},
 }
 
+local selectedMark
 for i, item in ipairs(colors) do
     local dot = Instance.new("TextButton")
     dot.Name = item.name
     dot.Size = UDim2.fromOffset(29, 29)
     dot.Position = UDim2.fromOffset(13 + (i - 1) * 39, 132)
-    dot.BackgroundColor3 = item.color
-    dot.Text = item.name == "Cinza" and "/" or ""
-    dot.TextColor3 = Color3.new(1, 1, 1)
-    dot.TextSize = 22
-    dot.Font = Enum.Font.GothamBold
+    dot.BackgroundTransparency = item.color == nil and 1 or 0
+    if item.color then
+        dot.BackgroundColor3 = item.color
+    end
+    dot.Text = ""
+    dot.AutoButtonColor = item.color ~= nil
     dot.Parent = main
-    addCorner(dot, 100)
+
+    -- Cores normais são bolinhas; a última opção fica invisível,
+    -- mas mantém uma área quadrada clicável.
+    if item.color then
+        addCorner(dot, 100)
+    end
+
     dot.Activated:Connect(function()
         state.color = item.color
-        fovOutline.Color = item.color
-        title.TextColor3 = item.color
-        colorLabel.TextColor3 = item.color
+        fovOutline.Transparency = item.color == nil and 1 or 0
+        if item.color then
+            fovOutline.Color = item.color
+            title.TextColor3 = item.color
+            colorLabel.TextColor3 = item.color
+        end
+
+        if selectedMark then selectedMark:Destroy() end
+        selectedMark = Instance.new("Frame")
+        selectedMark.Name = "SelectedColor"
+        selectedMark.Size = UDim2.fromOffset(35, 35)
+        selectedMark.Position = UDim2.fromOffset(10 + (i - 1) * 39, 129)
+        selectedMark.BackgroundTransparency = 1
+        selectedMark.Parent = main
+        selectedMark.ZIndex = dot.ZIndex + 1
+        local outline = Instance.new("UIStroke")
+        outline.Color = Color3.fromRGB(210, 210, 230)
+        outline.Thickness = 1.5
+        outline.Parent = selectedMark
+        -- O quadrado de seleção não bloqueia o clique.
+        selectedMark.Active = false
     end)
 end
 
